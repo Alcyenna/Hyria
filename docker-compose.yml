@@ -1,0 +1,15 @@
+services:
+  backend:
+    build: ./backend_
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend_
+    ports:
+      - "8501:8501"
+    environment:
+      BACKEND_URL: "http://backend:8000"
+      BACKEND_PUBLIC_URL: "http://localhost:8000"
+    depends_on:
+      - backend

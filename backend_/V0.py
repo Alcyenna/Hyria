@@ -1,3 +1,4 @@
+from fastapi.responses import RedirectResponse
 import os
 from langchain_mistralai import ChatMistralAI
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
@@ -162,5 +163,7 @@ def execute_agent_analyse( hr_conversation):
     })
     print(out)
     return out["output"]
+
+
 
 

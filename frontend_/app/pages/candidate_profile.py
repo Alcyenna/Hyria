@@ -38,7 +38,7 @@ st.title("👤 Profil du Candidat")
 # --- Vérification de l'état ---
 if 'selected_application_id' not in st.session_state or st.session_state.selected_application_id is None:
     st.warning("Veuillez d'abord sélectionner un candidat depuis la page 'Postes'.")
-    st.page_link("postes.py", label="Retourner à la liste des postes", icon="📊")
+    st.page_link("pages/postes.py", label="Retourner à la liste des postes", icon="📊")
     st.stop()
 
 # --- Récupérer les données ---
@@ -48,7 +48,7 @@ application_data = get_application_by_id(application_id)
 if not application_data:
     st.error(f"Erreur : Impossible de trouver les données pour l'application ID {application_id}.")
     st.session_state.selected_application_id = None # Réinitialiser
-    st.page_link("postes.py", label="Retourner à la liste des postes", icon="📊")
+    st.page_link("pages/postes.py", label="Retourner à la liste des postes", icon="📊")
     st.stop()
 
 # --- Extraire les informations ---
@@ -132,7 +132,7 @@ st.divider()
 if st.button("⬅️ Retour aux candidats pour ce poste"):
     st.session_state.selected_application_id = None
     try:
-        st.switch_page("postes.py")
+        st.switch_page("pages/postes.py")
     except Exception:
          st.info("Veuillez cliquer sur 'Postes' dans la barre latérale pour revenir à la liste.")
          st.rerun()
