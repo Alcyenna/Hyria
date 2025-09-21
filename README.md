@@ -1,190 +1,109 @@
-# Hyria
+# Hyria — AI Recruiting Assistant (Streamlit + FastAPI, Dockerized)
 
-Hyria est une application web basée sur **FastAPI** et **Streamlit** destinée à gérer les processus RH, notamment la gestion des candidats et des offres d'emploi. Ce projet a été développé dans le contexte d'un hackathon et intègre des déploiements automatisés via GitHub et AWS.
+Hyria is a compact, end-to-end demo of an **AI-augmented recruiting workflow**.  
+It couples a **Streamlit** frontend (job posts & candidate profiles) with a **FastAPI** backend (documented REST API), packaged via **Docker Compose**, and ships with **tests** for the data import/filter layer plus an optional **CI** recipe.
 
-## Table des matières
+> **Purpose**
+> - Turn a DS prototype (CV parsing, filtering, simple scoring) into a small product.
+> - Give recruiters a minimal UI to browse jobs and candidate details (with optional LLM-assisted CV extraction).
+> - Provide a clean, portable baseline for interviews/assignments: containerized, tested, and reproducible.
 
-- [Fonctionnalités](#fonctionnalités)
-- [Architecture du projet](#architecture-du-projet)
-- [Prérequis](#prérequis)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Lancement de l'application](#lancement-de-lapplication)
+---
 
-## Fonctionnalités
+## TL;DR — Run it
 
-- **API REST** : Développée avec FastAPI pour une gestion efficace des requêtes
-- **Interface utilisateur** : Interface interactive construite avec Streamlit
-- **Gestion des candidats** : Ajout, modification et suivi des candidats
-- **Gestion des offres d'emploi** : Création et gestion des descriptions de postes
-- **Gestion des candidatures** : Suivi des candidatures aux offres d'emploi
-- **Intégration IA** : Utilisation de Mistral AI via Langchain pour l'analyse des CV et des offres
-- **Base de données PostgreSQL** : Stockage persistant des données (hébergée sur Render)
+**Prereqs:** Docker + Docker Compose
 
-## Architecture du projet
+```bash
+docker compose up -d --build
+# Frontend  → http://localhost:8501
+# Backend   → http://localhost:8000/docs  (also /redoc, /openapi.json)
+The frontend talks to the API via BACKEND_URL=http://backend:8000 (set in docker-compose.yml).
 
-Le projet est divisé en deux parties principales :
+What you can do
+Browse job posts and open a candidate space with profile details.
 
-- **Backend (`backend_/`)** : API REST développée avec FastAPI, gère la logique métier et l'accès à la base de données
-- **Frontend (`frontend_/`)** : Interface utilisateur développée avec Streamlit
+Upload a CV (sample flow) and display extracted fields (skills, years of exp, etc.) via the backend.
 
-### Structure du Backend
+Explore the REST API with Swagger UI.
 
-```
-backend_/
-├── main.py                 # Point d'entrée de l'application FastAPI
-├── candidats.py            # Gestion des candidats
-├── job_description.py      # Gestion des descriptions de postes
-├── applications.py         # Gestion des candidatures
-├── call.py                 # Gestion des appels
-├── candidate_info.py       # Informations des candidats
-├── elevenlabs_webhook.py   # Webhooks pour ElevenLabs
-├── requirements.txt        # Dépendances Python
-├── start.sh                # Script de démarrage
-└── .env                    # Variables d'environnement
-```
+Project layout
+bash
+Copier le code
+hyria/
+├─ docker-compose.yml
+├─ backend_/                # FastAPI (port 8000)
+│  ├─ Dockerfile
+│  ├─ main.py / V0.py …     # API routes (see /docs)
+│  └─ requirements.txt
+└─ frontend_/               # Streamlit (port 8501)
+   ├─ Dockerfile
+   ├─ requirements.txt
+   ├─ pytest.ini
+   ├─ app/                  # importable package "app"
+   │  ├─ acceuil.py         # entrypoint
+   │  ├─ home_status.py
+   │  ├─ ui_utils.py
+   │  ├─ data_utils.py      # CSV load/filter (tested)
+   │  └─ pages/
+   │     ├─ postes.py
+   │     └─ candidate_profile.py
+   └─ tests/
+      └─ test_data_utils.py
+Tests
+Run the tests inside the frontend image (covers the data import/filter layer):
 
-### Structure du Frontend
+bash
+Copier le code
+docker compose build frontend
+docker compose run --rm frontend pytest -q
+Expected: ... [100%] and 1 passed.
 
-```
-frontend_/
-├── app/
-│   ├── acceuil.py          # Page d'accueil
-│   ├── ui_utils.py         # Utilitaires pour l'interface utilisateur
-│   │   ├── candidate.py    # Gestion des candidats
-│   │   ├── candidate_profile.py # Profil des candidats
-│   │   └── postes.py       # Gestion des postes
-├── .env                    # Variables d'environnement
-```
+CI (optional)
+Minimal GitHub Actions workflow (place at .github/workflows/ci.yml) to run the same tests on push/PR:
 
-## Prérequis
+yaml
+Copier le code
+name: CI
+on: [push, pull_request]
+jobs:
+  test-frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend_ } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -r requirements.txt pytest
+      - run: pytest -q
+API & Frontend URLs
+Backend: http://localhost:8000/docs, http://localhost:8000/redoc, http://localhost:8000/openapi.json
 
-- Python 3.8 ou supérieur
-- pip
-- Virtualenv (recommandé)
-- Git
-- Compte AWS (pour le déploiement)
-- Compte Render (pour la base de données) ou autre fournisseur PostgreSQL
+Frontend: http://localhost:8501
 
-## Installation
+Configuration & Secrets
+The app runs locally without secrets.
+If you enable LLM features (e.g., LangChain/Mistral CV extraction), provide keys via .env or compose env vars (do not commit secrets).
 
-1. **Cloner le dépôt**
+Publish images (optional)
+bash
+Copier le code
+docker login
+docker tag hyria-frontend:latest YOUR_DOCKERHUB/hyria-frontend:latest
+docker push YOUR_DOCKERHUB/hyria-frontend:latest
 
-   ```bash
-   git clone https://gitingest.com/RH-Agent-AI/hyria.git
-   cd hyria
-   ```
+docker tag hyria-backend:latest YOUR_DOCKERHUB/hyria-backend:latest
+docker push YOUR_DOCKERHUB/hyria-backend:latest
+Deliverables (for the assignment)
+Git repo link with:
 
-2. **Configuration de l'environnement virtuel (recommandé)**
+Streamlit app + FastAPI backend
 
-   ```bash
-   # Pour Linux/macOS
-   python -m venv venv
-   source venv/bin/activate
+Docker Compose files
 
-   # Pour Windows
-   python -m venv venv
-   .\venv\Scripts\activate
-   ```
+Tests and (optionally) CI workflow
 
-3. **Installation des dépendances du backend**
+Optional: public Docker image links (DockerHub or other registry)
 
-   ```bash
-   cd backend_
-   pip install -r requirements.txt
-   ```
-
-4. **Installation des dépendances du frontend**
-
-   ```bash
-   cd ../frontend_
-   pip install streamlit pandas matplotlib plotly
-   ```
-
-## Configuration
-
-1. **Configuration du Backend**
-
-   Créez un fichier `.env` dans le dossier `backend_` avec les variables suivantes :
-
-   ```
-   DB_HOST=votre_hote_db
-   DB_PORT=5432
-   DB_NAME=votre_nom_db
-   DB_USER=votre_utilisateur_db
-   DB_PASSWORD=votre_mot_de_passe_db
-   MISTRAL_API_KEY=votre_cle_api_mistral
-   ```
-
-2. **Configuration du Frontend**
-
-   Créez un fichier `.env` dans le dossier `frontend_` avec les variables suivantes :
-
-   ```
-   MISTRAL_API_KEY=votre_cle_api_mistral
-   DB_NAME=votre_nom_db
-   DB_USER=votre_utilisateur_db
-   DB_PASSWORD=votre_mot_de_passe_db
-   DB_HOST=votre_hote_db
-   DB_PORT=5432
-   ```
-
-## Lancement de l'application
-
-1. **Démarrer le Backend**
-
-   ```bash
-   cd backend_
-   bash start.sh
-   # Ou sous Windows
-   # python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-
-   Le backend sera accessible à l'adresse http://localhost:8000
-
-2. **Démarrer le Frontend**
-
-   ```bash
-   cd frontend_
-   streamlit run app/acceuil.py
-   ```
-
-   Le frontend sera accessible à l'adresse http://localhost:8501
-
-## Déploiement sur AWS
-
-### Prérequis pour le déploiement
-
-- Compte AWS
-- AWS CLI configuré
-- Permissions IAM appropriées
-
-### Utilisation de RDS pour la base de données
-
-1. **Créer une instance RDS PostgreSQL**
-
-   - Dans la console AWS, allez dans RDS
-   - Créez une nouvelle instance de base de données PostgreSQL
-   - Configurez les paramètres de sécurité pour permettre l'accès depuis vos services
-
-2. **Mettre à jour les variables d'environnement**
-
-   Mettez à jour les variables d'environnement du backend et du frontend avec les nouvelles informations de connexion à la base de données.
-
-## Contribuer
-
-Pour contribuer au projet, veuillez suivre ces étapes :
-
-1. Fork du dépôt
-2. Création d'une branche (`git checkout -b feature/nouvelle-fonctionnalite`)
-3. Commit des modifications (`git commit -m 'Ajout d'une nouvelle fonctionnalité'`)
-4. Push vers la branche (`git push origin feature/nouvelle-fonctionnalite`)
-5. Ouverture d'une Pull Request
-
-## Licence
-
-Ce projet est sous licence [MIT](LICENSE).
-
-## Contact
-
-Pour toute question ou demande, veuillez contacter l'équipe RH-Agent-AI.
+License
+MIT — demo use permitted.
